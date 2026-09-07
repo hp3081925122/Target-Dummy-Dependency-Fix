@@ -1,6 +1,6 @@
 package org.hp.target_dummy_dependency_fix;
 
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.fml.common.Mod;
 
 @Mod(TargetDummyDependencyFix.MOD_ID)
 public final class TargetDummyDependencyFix {

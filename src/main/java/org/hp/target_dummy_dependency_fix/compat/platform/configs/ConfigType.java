@@ -4,9 +4,9 @@ public enum ConfigType {
     COMMON,
     CLIENT;
 
-    public net.minecraftforge.fml.config.ModConfig.Type toForgeType() {
+    public net.neoforged.fml.config.ModConfig.Type toForgeType() {
         return this == CLIENT
-                ? net.minecraftforge.fml.config.ModConfig.Type.CLIENT
-                : net.minecraftforge.fml.config.ModConfig.Type.COMMON;
+                ? net.neoforged.fml.config.ModConfig.Type.CLIENT
+                : net.neoforged.fml.config.ModConfig.Type.COMMON;
     }
 }

@@ -1,7 +1,7 @@
 package org.hp.target_dummy_dependency_fix.compat;
 
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModLoadingContext;
 
 public final class CompatEventBus {
     private static IEventBus eventBus;
@@ -11,7 +11,10 @@ public final class CompatEventBus {
 
     public static synchronized IEventBus get() {
         if (eventBus == null) {
-            eventBus = FMLJavaModLoadingContext.get().getModEventBus();
+            eventBus = ModLoadingContext.get().getActiveContainer().getEventBus();
+        }
+        if (eventBus == null) {
+            throw new IllegalStateException("Active mod does not expose an event bus");
         }
         return eventBus;
     }

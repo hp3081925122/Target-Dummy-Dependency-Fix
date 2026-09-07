@@ -18,11 +18,10 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
-import net.minecraftforge.common.util.MutableHashedLinkedMap;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
-import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class RegHelper {
     private static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, "dummmmmmy");
@@ -38,6 +37,11 @@ public final class RegHelper {
     public static synchronized <T extends net.minecraft.world.entity.Entity> RegSupplier<EntityType<T>> registerEntityType(ResourceLocation id, Supplier<EntityType<T>> supplier) {
         registerBus();
         return new RegSupplier<>(ENTITY_TYPES.register(id.getPath(), supplier));
+    }
+
+    public static synchronized <T extends net.minecraft.world.entity.Entity> RegSupplier<EntityType<T>> registerEntityType(ResourceLocation id, EntityType.Builder<T> builder) {
+        registerBus();
+        return new RegSupplier<>(ENTITY_TYPES.register(id.getPath(), key -> builder.build(key.toString())));
     }
 
     public static synchronized RegSupplier<Item> registerItem(ResourceLocation id, Supplier<Item> supplier) {
@@ -61,8 +65,18 @@ public final class RegHelper {
         TAB_LISTENERS.add(listener);
     }
 
+    public static synchronized void startRegisteringFor(Object bus) {
+        if (!(bus instanceof IEventBus eventBus)) {
+            throw new IllegalArgumentException("Expected a NeoForge mod event bus");
+        }
+        registerBus(eventBus);
+    }
+
     private static void registerBus() {
-        IEventBus eventBus = CompatEventBus.get();
+        registerBus(CompatEventBus.get());
+    }
+
+    private static void registerBus(IEventBus eventBus) {
         if (registeredBus == eventBus) {
             return;
         }
@@ -104,20 +118,19 @@ public final class RegHelper {
             if (!event.getTabKey().equals(tab)) {
                 return;
             }
-            MutableHashedLinkedMap<ItemStack, CreativeModeTab.TabVisibility> entries = event.getEntries();
             ItemStack anchorStack = null;
-            for (var entry : entries) {
-                if (anchor.test(entry.getKey())) {
-                    anchorStack = entry.getKey();
+            for (ItemStack entry : event.getParentEntries()) {
+                if (anchor.test(entry)) {
+                    anchorStack = entry;
                     break;
                 }
             }
             for (ItemLike item : items) {
                 ItemStack stack = new ItemStack(item);
                 if (anchorStack == null) {
-                    event.accept(stack);
+                    event.accept(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
                 } else {
-                    entries.putBefore(anchorStack, stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+                    event.insertBefore(anchorStack, stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
                 }
             }
         }

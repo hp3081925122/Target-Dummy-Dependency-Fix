@@ -1,9 +1,10 @@
 package org.hp.target_dummy_dependency_fix.compat.platform;
 
 import org.hp.target_dummy_dependency_fix.compat.CompatEventBus;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 public final class PlatHelper {
     private PlatHelper() {
@@ -18,11 +19,15 @@ public final class PlatHelper {
     }
 
     public static Platform getPlatform() {
-        return Platform.FORGE;
+        return Platform.NEOFORGE;
     }
 
     public static boolean isDev() {
-        return false;
+        return !FMLEnvironment.production;
+    }
+
+    public static boolean isModLoaded(String modId) {
+        return ModList.get().isLoaded(modId);
     }
 
     public enum Side {
@@ -35,10 +40,11 @@ public final class PlatHelper {
     }
 
     public enum Platform {
-        FORGE;
+        FORGE,
+        NEOFORGE;
 
         public boolean isForge() {
-            return true;
+            return this == FORGE || this == NEOFORGE;
         }
     }
 }

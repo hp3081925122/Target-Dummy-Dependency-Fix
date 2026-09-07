@@ -9,19 +9,21 @@ import com.google.gson.JsonPrimitive;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.fml.ModLoadingContext;
+import net.neoforged.fml.config.ConfigTracker;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class ConfigBuilder {
     private final ResourceLocation id;
     private final ConfigType type;
-    private final ForgeConfigSpec.Builder builder;
+    private final ModConfigSpec.Builder builder;
 
     private ConfigBuilder(ResourceLocation id, ConfigType type) {
         this.id = id;
         this.type = type;
-        this.builder = new ForgeConfigSpec.Builder();
+        this.builder = new ModConfigSpec.Builder();
     }
 
     public static ConfigBuilder create(ResourceLocation id, ConfigType type) {
@@ -45,7 +47,7 @@ public final class ConfigBuilder {
 
     @SuppressWarnings("unchecked")
     public <T> Supplier<List<T>> define(String name, List<T> defaultValue) {
-        ForgeConfigSpec.ConfigValue<List<? extends T>> value = builder.defineListAllowEmpty(name, defaultValue, ignored -> true);
+        ModConfigSpec.ConfigValue<List<? extends T>> value = builder.defineListAllowEmpty(name, defaultValue, ignored -> true);
         return () -> new ArrayList<>((List<T>) value.get());
     }
 
@@ -67,15 +69,20 @@ public final class ConfigBuilder {
 
     public <T> Supplier<T> defineObject(String name, com.google.common.base.Supplier<T> defaultValue, Codec<T> codec) {
         List<String> encodedDefault = encodeObject(defaultValue.get(), codec);
-        ForgeConfigSpec.ConfigValue<List<? extends String>> value =
+        ModConfigSpec.ConfigValue<List<? extends String>> value =
                 builder.defineListAllowEmpty(name, encodedDefault, entry -> entry instanceof String && ((String) entry).contains("="));
         return () -> decodeObject(value.get(), defaultValue, codec);
     }
 
-    public ConfigSpec buildAndRegister() {
-        ForgeConfigSpec spec = builder.build();
-        ModLoadingContext.get().registerConfig(type.toForgeType(), spec, id.getNamespace() + "-" + id.getPath() + ".toml");
-        return new ConfigSpec(spec);
+    public ModConfigHolder build() {
+        ModConfigSpec spec = builder.build();
+        ModConfig.Type forgeType = type.toForgeType();
+        ModConfig config = ConfigTracker.INSTANCE.registerConfig(
+                forgeType,
+                spec,
+                ModLoadingContext.get().getActiveContainer(),
+                id.getNamespace() + "-" + id.getPath() + ".toml");
+        return new ModConfigHolder(spec, config);
     }
 
     private static <T> List<String> encodeObject(T value, Codec<T> codec) {
