@@ -102,11 +102,12 @@ public final class RegHelper {
         void register(EntityType<? extends LivingEntity> entityType, net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder builder);
     }
 
-    public abstract static class ItemToTabEvent {
-        public abstract void addBefore(ResourceKey<CreativeModeTab> tab, Predicate<ItemStack> anchor, ItemLike... items);
+    // 保持目标模组字节码要求的接口签名。
+    public interface ItemToTabEvent {
+        void addBefore(ResourceKey<CreativeModeTab> tab, Predicate<ItemStack> anchor, ItemLike... items);
     }
 
-    private static final class ItemToTabEventImpl extends ItemToTabEvent {
+    private static final class ItemToTabEventImpl implements ItemToTabEvent {
         private final BuildCreativeModeTabContentsEvent event;
 
         private ItemToTabEventImpl(BuildCreativeModeTabContentsEvent event) {
