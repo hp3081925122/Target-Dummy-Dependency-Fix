@@ -35,6 +35,20 @@ public final class ConfigBuilder {
         return this;
     }
 
+    // 目标模组的图标只用于配置界面展示，NeoForge 配置规范不需要保存该元数据。
+    public ConfigBuilder icon(String itemId) {
+        return this;
+    }
+
+    // 目标模组用这些标记控制配置界面提示，配置值本身仍由 NeoForge 负责管理。
+    public ConfigBuilder worldReload() {
+        return this;
+    }
+
+    public ConfigBuilder gameRestart() {
+        return this;
+    }
+
     public ConfigBuilder push(String name) {
         builder.push(name);
         return this;
@@ -65,6 +79,29 @@ public final class ConfigBuilder {
 
     public Supplier<Double> define(String name, double defaultValue, double min, double max) {
         return builder.defineInRange(name, defaultValue, min, max);
+    }
+
+    // 1.21-2.1.0 将滑块配置改名为 defineSlider，底层仍使用 NeoForge 范围校验。
+    public Supplier<Integer> defineSlider(String name, int defaultValue, int min, int max) {
+        return define(name, defaultValue, min, max);
+    }
+
+    public Supplier<Double> defineSlider(String name, double defaultValue, double min, double max) {
+        return define(name, defaultValue, min, max);
+    }
+
+    // Moonlight 的 feature 默认开启，保留配置键以兼容现有配置文件。
+    public Supplier<Boolean> feature(String name) {
+        return define(name, true);
+    }
+
+    public Supplier<Boolean> feature(String name, boolean defaultValue) {
+        return define(name, defaultValue);
+    }
+
+    // mainFeature 使用当前分组的 enabled 键表示总开关。
+    public Supplier<Boolean> mainFeature() {
+        return define("enabled", true);
     }
 
     public <T> Supplier<T> defineObject(String name, com.google.common.base.Supplier<T> defaultValue, Codec<T> codec) {
