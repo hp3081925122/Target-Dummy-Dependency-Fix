@@ -1,0 +1,110 @@
+package org.hp.target_dummy_dependency_fix.compat.platform.configs;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraft.resources.ResourceLocation;
+
+public final class ConfigBuilder {
+    private final ResourceLocation id;
+    private final ConfigType type;
+    private final ForgeConfigSpec.Builder builder;
+
+    private ConfigBuilder(ResourceLocation id, ConfigType type) {
+        this.id = id;
+        this.type = type;
+        this.builder = new ForgeConfigSpec.Builder();
+    }
+
+    public static ConfigBuilder create(ResourceLocation id, ConfigType type) {
+        return new ConfigBuilder(id, type);
+    }
+
+    public ConfigBuilder comment(String comment) {
+        builder.comment(comment);
+        return this;
+    }
+
+    public ConfigBuilder push(String name) {
+        builder.push(name);
+        return this;
+    }
+
+    public ConfigBuilder pop() {
+        builder.pop();
+        return this;
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T> Supplier<List<T>> define(String name, List<T> defaultValue) {
+        ForgeConfigSpec.ConfigValue<List<? extends T>> value = builder.defineListAllowEmpty(name, defaultValue, ignored -> true);
+        return () -> new ArrayList<>((List<T>) value.get());
+    }
+
+    public Supplier<Integer> define(String name, int defaultValue, int min, int max) {
+        return builder.defineInRange(name, defaultValue, min, max);
+    }
+
+    public <T extends Enum<T>> Supplier<T> define(String name, T defaultValue) {
+        return builder.defineEnum(name, defaultValue);
+    }
+
+    public Supplier<Boolean> define(String name, boolean defaultValue) {
+        return builder.define(name, defaultValue);
+    }
+
+    public Supplier<Double> define(String name, double defaultValue, double min, double max) {
+        return builder.defineInRange(name, defaultValue, min, max);
+    }
+
+    public <T> Supplier<T> defineObject(String name, com.google.common.base.Supplier<T> defaultValue, Codec<T> codec) {
+        List<String> encodedDefault = encodeObject(defaultValue.get(), codec);
+        ForgeConfigSpec.ConfigValue<List<? extends String>> value =
+                builder.defineListAllowEmpty(name, encodedDefault, entry -> entry instanceof String && ((String) entry).contains("="));
+        return () -> decodeObject(value.get(), defaultValue, codec);
+    }
+
+    public ConfigSpec buildAndRegister() {
+        ForgeConfigSpec spec = builder.build();
+        ModLoadingContext.get().registerConfig(type.toForgeType(), spec, id.getNamespace() + "-" + id.getPath() + ".toml");
+        return new ConfigSpec(spec);
+    }
+
+    private static <T> List<String> encodeObject(T value, Codec<T> codec) {
+        JsonElement encoded = codec.encodeStart(JsonOps.INSTANCE, value).result().orElse(new JsonObject());
+        if (!encoded.isJsonObject()) {
+            return List.of(encoded.toString());
+        }
+        List<String> entries = new ArrayList<>();
+        encoded.getAsJsonObject().entrySet().forEach(entry ->
+                entries.add(entry.getKey() + "=" + entry.getValue()));
+        return entries;
+    }
+
+    private static <T> T decodeObject(List<? extends String> values, com.google.common.base.Supplier<T> defaultValue, Codec<T> codec) {
+        JsonObject object = new JsonObject();
+        for (String entry : values) {
+            int separator = entry.lastIndexOf('=');
+            if (separator <= 0) {
+                continue;
+            }
+            String key = entry.substring(0, separator).trim();
+            String rawValue = entry.substring(separator + 1).trim();
+            try {
+                object.add(key, JsonParser.parseString(rawValue));
+            } catch (RuntimeException ignored) {
+                object.add(key, new JsonPrimitive(rawValue));
+            }
+        }
+        var decoded = codec.parse(JsonOps.INSTANCE, object).result();
+        return decoded.isPresent() ? decoded.get() : defaultValue.get();
+    }
+}

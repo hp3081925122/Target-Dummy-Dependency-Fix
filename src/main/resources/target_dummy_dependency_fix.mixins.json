@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.hp.target_dummy_dependency_fix.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "target_dummy_dependency_fix.refmap.json",
+  "plugin": "org.hp.target_dummy_dependency_fix.mixin.TargetDummyMixinPlugin",
+  "mixins": [
+    "TargetDummyCommonMixin"
+  ],
+  "client": [
+    "TargetDummyClientMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}
