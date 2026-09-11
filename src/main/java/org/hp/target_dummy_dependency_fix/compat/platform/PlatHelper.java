@@ -11,7 +11,7 @@ public final class PlatHelper {
     }
 
     public static Side getPhysicalSide() {
-        return FMLEnvironment.dist == Dist.CLIENT ? Side.CLIENT : Side.SERVER;
+        return FMLEnvironment.getDist() == Dist.CLIENT ? Side.CLIENT : Side.SERVER;
     }
 
     public static void addCommonSetup(Runnable runnable) {
@@ -23,7 +23,7 @@ public final class PlatHelper {
     }
 
     public static boolean isDev() {
-        return !FMLEnvironment.production;
+        return !FMLEnvironment.isProduction();
     }
 
     public static boolean isModLoaded(String modId) {

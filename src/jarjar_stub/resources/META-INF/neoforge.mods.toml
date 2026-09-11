@@ -1,23 +1,23 @@
 modLoader = "javafml"
-loaderVersion = "[4,)"
+loaderVersion = "${loader_version_range}"
 license = "All Rights Reserved"
 
 [[mods]]
 modId = "moonlight"
-version = "1.21-3.2.3"
+version = "${moonlight_stub_version}"
 displayName = "Target Dummy Compatibility Stub"
 description = '''Dependency compatibility metadata only.'''
 
 [[dependencies.moonlight]]
 modId = "minecraft"
 type = "required"
-versionRange = "[1.21.1,1.22)"
+versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.moonlight]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.1,)"
+versionRange = "${neo_version_range}"
 ordering = "NONE"
 side = "BOTH"

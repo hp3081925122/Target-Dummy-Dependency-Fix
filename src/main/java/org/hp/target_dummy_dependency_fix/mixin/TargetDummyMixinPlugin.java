@@ -46,6 +46,10 @@ public final class TargetDummyMixinPlugin implements IMixinConfigPlugin {
         targetClass.accept(new ClassRemapper(mappedClass, new Remapper() {
             @Override
             public String map(String internalName) {
+                // 26.1.2 将 Moonlight 的 HolderReference 改名为 HolderRef，复用现有兼容实现。
+                if ((MOONLIGHT_API_PREFIX + "misc/HolderRef").equals(internalName)) {
+                    return COMPAT_PREFIX + "misc/HolderReference";
+                }
                 if (internalName.startsWith(MOONLIGHT_API_PREFIX)) {
                     return COMPAT_PREFIX + internalName.substring(MOONLIGHT_API_PREFIX.length());
                 }

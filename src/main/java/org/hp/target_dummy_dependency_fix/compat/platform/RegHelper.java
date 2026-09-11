@@ -3,6 +3,7 @@ package org.hp.target_dummy_dependency_fix.compat.platform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.hp.target_dummy_dependency_fix.compat.CompatEventBus;
@@ -11,7 +12,7 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.CreativeModeTab;
@@ -34,22 +35,30 @@ public final class RegHelper {
     private RegHelper() {
     }
 
-    public static synchronized <T extends net.minecraft.world.entity.Entity> RegSupplier<EntityType<T>> registerEntityType(ResourceLocation id, Supplier<EntityType<T>> supplier) {
+    public static synchronized <T extends net.minecraft.world.entity.Entity> RegSupplier<EntityType<T>> registerEntityType(Identifier id, Supplier<EntityType<T>> supplier) {
         registerBus();
         return new RegSupplier<>(ENTITY_TYPES.register(id.getPath(), supplier));
     }
 
-    public static synchronized <T extends net.minecraft.world.entity.Entity> RegSupplier<EntityType<T>> registerEntityType(ResourceLocation id, EntityType.Builder<T> builder) {
+    public static synchronized <T extends net.minecraft.world.entity.Entity> RegSupplier<EntityType<T>> registerEntityType(Identifier id, EntityType.Builder<T> builder) {
         registerBus();
-        return new RegSupplier<>(ENTITY_TYPES.register(id.getPath(), key -> builder.build(key.toString())));
+        return new RegSupplier<>(ENTITY_TYPES.register(id.getPath(), key ->
+                builder.build(ResourceKey.create(Registries.ENTITY_TYPE, key))));
     }
 
-    public static synchronized RegSupplier<Item> registerItem(ResourceLocation id, Supplier<Item> supplier) {
+    public static synchronized RegSupplier<Item> registerItem(Identifier id, Supplier<Item> supplier) {
         registerBus();
         return new RegSupplier<>(ITEMS.register(id.getPath(), supplier));
     }
 
-    public static synchronized RegSupplier<SimpleParticleType> registerParticle(ResourceLocation id) {
+    // 按 26.1.2 目标模组的接口约定创建带注册键的物品属性。
+    public static synchronized RegSupplier<Item> registerItem(Identifier id, Function<Item.Properties, Item> factory) {
+        registerBus();
+        return new RegSupplier<>(ITEMS.register(id.getPath(), key -> factory.apply(
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, key)))));
+    }
+
+    public static synchronized RegSupplier<SimpleParticleType> registerParticle(Identifier id) {
         registerBus();
         Supplier<SimpleParticleType> supplier = () -> new SimpleParticleType(true);
         return new RegSupplier<>(PARTICLES.register(id.getPath(), supplier));

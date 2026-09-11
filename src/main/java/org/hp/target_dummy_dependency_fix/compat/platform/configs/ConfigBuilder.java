@@ -9,24 +9,24 @@ import com.google.gson.JsonPrimitive;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.config.ConfigTracker;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class ConfigBuilder {
-    private final ResourceLocation id;
+    private final Identifier id;
     private final ConfigType type;
     private final ModConfigSpec.Builder builder;
 
-    private ConfigBuilder(ResourceLocation id, ConfigType type) {
+    private ConfigBuilder(Identifier id, ConfigType type) {
         this.id = id;
         this.type = type;
         this.builder = new ModConfigSpec.Builder();
     }
 
-    public static ConfigBuilder create(ResourceLocation id, ConfigType type) {
+    public static ConfigBuilder create(Identifier id, ConfigType type) {
         return new ConfigBuilder(id, type);
     }
 

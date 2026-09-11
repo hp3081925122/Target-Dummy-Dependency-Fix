@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'eclipse'
     id 'idea'
-    id 'net.neoforged.moddev' version '2.0.141'
+    id 'net.neoforged.moddev' version '2.0.146'
 }
 
 group = mod_group_id
@@ -13,7 +13,7 @@ base {
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 
 sourceSets.main.resources {
@@ -67,6 +67,7 @@ repositories {
 }
 
 dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
     implementation "curse.maven:mmmmmmmmmmmm-225738:${dummmmmmy_file_id}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
@@ -97,11 +98,16 @@ tasks.named('processResources', ProcessResources).configure {
     }
 }
 
+def java25Compiler = javaToolchains.compilerFor {
+    languageVersion = JavaLanguageVersion.of(25)
+}
+
 def moonlightStubCompile = tasks.register('moonlightStubCompile', JavaCompile) {
+    javaCompiler = java25Compiler
     source = fileTree('src/jarjar_stub/java')
     classpath = sourceSets.main.compileClasspath
     destinationDirectory = layout.buildDirectory.dir('generated/moonlight_stub/classes')
-    options.release = 21
+    options.release = 25
     options.encoding = 'UTF-8'
 }
 
@@ -112,6 +118,15 @@ def moonlightStubJar = tasks.register('moonlightStubJar', Jar) {
     from('src/jarjar_stub/resources')
     dependsOn moonlightStubCompile
     from(moonlightStubCompile.map { it.destinationDirectory })
+
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand([
+                moonlight_stub_version: moonlight_stub_version,
+                minecraft_version_range: minecraft_version_range,
+                neo_version_range: neo_version_range,
+                loader_version_range: loader_version_range
+        ])
+    }
 }
 
 def moonlightStubMetadata = tasks.register('moonlightStubMetadata') {
