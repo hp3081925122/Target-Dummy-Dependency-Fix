@@ -6,6 +6,7 @@
   "refmap": "target_dummy_dependency_fix.refmap.json",
   "plugin": "org.hp.target_dummy_dependency_fix.mixin.TargetDummyMixinPlugin",
   "mixins": [
+    "MoonlightLoadCheckMixin",
     "TargetDummyCommonMixin"
   ],
   "client": [
