@@ -1,3 +1,12 @@
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
 buildscript {
     repositories {
         maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
@@ -248,4 +257,128 @@ tasks.named('jar', Jar).configure {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+// 为 ForgeGradle 的开发客户端生成带官方方法名的假人开发运行包。
+def dummmmmmyDevelopmentJar = layout.buildDirectory.file('generated/dev/dummmmmmy-1.20-2.0.12-forge-dev.jar')
+def prepareDummmmmmyDevelopmentJar = tasks.register('prepareDummmmmmyDevelopmentJar') {
+    inputs.files(configurations.compileClasspath)
+    outputs.file(dummmmmmyDevelopmentJar)
+    doLast {
+        // 读取 ForgeGradle 已经生成的官方映射依赖，避免修改 CurseForge 原始文件。
+        File sourceJar = configurations.compileClasspath.files.find { it.name.contains('7963208') }
+        if (sourceJar == null) {
+            throw new GradleException('Could not locate the mapped dummmmmmy development dependency.')
+        }
+
+        // 仅替换假人自身 Mixin 注解里的 SRG 方法名，保证开发环境可以找到官方方法。
+        def remapClassConstants = { byte[] inputBytes ->
+            ByteArrayInputStream input = new ByteArrayInputStream(inputBytes)
+            DataInputStream reader = new DataInputStream(input)
+            ByteArrayOutputStream output = new ByteArrayOutputStream(inputBytes.length + 128)
+            DataOutputStream writer = new DataOutputStream(output)
+            writer.writeInt(reader.readInt())
+            writer.writeShort(reader.readUnsignedShort())
+            writer.writeShort(reader.readUnsignedShort())
+            int constantPoolCount = reader.readUnsignedShort()
+            writer.writeShort(constantPoolCount)
+
+            for (int index = 1; index < constantPoolCount; index++) {
+                int tag = reader.readUnsignedByte()
+                writer.writeByte(tag)
+                switch (tag) {
+                    case 1:
+                        int length = reader.readUnsignedShort()
+                        byte[] valueBytes = new byte[length]
+                        reader.readFully(valueBytes)
+                        String value = new String(valueBytes, 'UTF-8')
+                        String remappedValue = value
+                                .replace('m_6475_', 'actuallyHurt')
+                                .replace('m_21153_', 'setHealth')
+                                .replace('m_21223_', 'getHealth')
+                                .replace('m_5634_', 'heal')
+                                .replace('m_7579_', 'hurtEnemy')
+                                .replace('m_6225_', 'useOn')
+                                .replace('m_7678_', 'moveTo')
+                                .replace('m_146908_', 'getYRot')
+                                .replace('m_5616_', 'setYHeadRot')
+                                .replace('m_6095_', 'getType')
+                        byte[] remappedBytes = remappedValue.getBytes('UTF-8')
+                        writer.writeShort(remappedBytes.length)
+                        writer.write(remappedBytes)
+                        break
+                    case 3:
+                    case 4:
+                        writer.writeInt(reader.readInt())
+                        break
+                    case 5:
+                    case 6:
+                        writer.writeLong(reader.readLong())
+                        index++
+                        break
+                    case 7:
+                    case 8:
+                    case 16:
+                    case 19:
+                    case 20:
+                        writer.writeShort(reader.readUnsignedShort())
+                        break
+                    case 9:
+                    case 10:
+                    case 11:
+                    case 12:
+                    case 17:
+                    case 18:
+                        writer.writeInt(reader.readInt())
+                        break
+                    case 15:
+                        writer.writeByte(reader.readUnsignedByte())
+                        writer.writeShort(reader.readUnsignedShort())
+                        break
+                    default:
+                        throw new GradleException("Unsupported class constant tag: ${tag}")
+                }
+            }
+
+            byte[] remainingBytes = reader.readAllBytes()
+            writer.write(remainingBytes)
+            writer.flush()
+            return output.toByteArray()
+        }
+
+        File outputJar = dummmmmmyDevelopmentJar.get().asFile
+        outputJar.parentFile.mkdirs()
+        ZipFile sourceZip = new ZipFile(sourceJar)
+        ZipOutputStream outputZip = new ZipOutputStream(new FileOutputStream(outputJar))
+        try {
+            sourceZip.entries().each { ZipEntry sourceEntry ->
+                ZipEntry outputEntry = new ZipEntry(sourceEntry.name)
+                outputZip.putNextEntry(outputEntry)
+                byte[] entryBytes = sourceZip.getInputStream(sourceEntry).readAllBytes()
+                if (sourceEntry.name.startsWith('net/mehvahdjukaar/dummmmmmy/mixins/') && sourceEntry.name.endsWith('.class')) {
+                    entryBytes = remapClassConstants(entryBytes)
+                }
+                outputZip.write(entryBytes)
+                outputZip.closeEntry()
+            }
+        } finally {
+            outputZip.close()
+            sourceZip.close()
+        }
+    }
+}
+
+// 开发客户端使用补丁后的假人包，发布包仍然只包含本项目自身内容。
+dependencies {
+    runtimeOnly files(dummmmmmyDevelopmentJar)
+}
+tasks.matching { it.name == 'runClient' }.configureEach {
+    dependsOn prepareDummmmmmyDevelopmentJar
+}
+
+// 把 Moonlight 兼容 Stub 放入开发客户端类路径，满足假人模组的强制依赖。
+tasks.withType(JavaExec).configureEach {
+    modularity.inferModulePath = false
+    dependsOn moonlightStubJar
+    classpath += files(moonlightStubJar)
 }

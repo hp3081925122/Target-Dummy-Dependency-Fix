@@ -9,7 +9,8 @@
     "TargetDummyCommonMixin"
   ],
   "client": [
-    "TargetDummyClientMixin"
+    "TargetDummyClientMixin",
+    "TargetDummyDamageNumberParticleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

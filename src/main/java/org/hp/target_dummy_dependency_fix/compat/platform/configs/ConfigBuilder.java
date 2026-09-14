@@ -75,7 +75,8 @@ public final class ConfigBuilder {
     public ConfigSpec buildAndRegister() {
         ForgeConfigSpec spec = builder.build();
         ModLoadingContext.get().registerConfig(type.toForgeType(), spec, id.getNamespace() + "-" + id.getPath() + ".toml");
-        return new ConfigSpec(spec);
+        // 保存 Forge 配置类型，供目标模组在注册表事件前主动加载配置。
+        return new ConfigSpec(spec, type.toForgeType());
     }
 
     private static <T> List<String> encodeObject(T value, Codec<T> codec) {
