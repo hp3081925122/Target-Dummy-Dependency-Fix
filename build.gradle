@@ -66,9 +66,12 @@ repositories {
     }
 }
 
+configurations { dummyDev { transitive = false } }
+
 dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
-    implementation "curse.maven:mmmmmmmmmmmm-225738:${dummmmmmy_file_id}"
+    dummyDev "curse.maven:mmmmmmmmmmmm-225738:${dummmmmmy_file_id}"
+    compileOnly files(configurations.dummyDev)
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
@@ -98,11 +101,6 @@ tasks.named('processResources', ProcessResources).configure {
     }
 }
 
-// 启动服务和游戏模组由不同的类加载器加载。
-sourceSets {
-    bootstrap { compileClasspath = configurations.compileClasspath }
-}
-
 tasks.named('jar', Jar).configure {
     destinationDirectory = layout.buildDirectory.dir('internal')
     archiveBaseName = 'target-dummy-game'
@@ -127,28 +125,38 @@ tasks.withType(JavaExec).configureEach {
     modularity.inferModulePath = false
 }
 
-// 开发环境直接从主源码集加载游戏层，只提供发现服务。
-def discoveryJar = tasks.register('discoveryJar', Jar) {
-    destinationDirectory = layout.buildDirectory.dir('internal')
-    archiveBaseName = 'target-dummy-loader'
-    from sourceSets.bootstrap.output
-    manifest { attributes('Automatic-Module-Name': 'org.hp.targetdummyloader') }
-}
-
-dependencies {
-    runtimeOnly files(discoveryJar)
-}
-
-tasks.register('compatJar', Jar) {
-    from sourceSets.bootstrap.output
-    manifest { attributes('Automatic-Module-Name': 'org.hp.targetdummyloader') }
-    from(tasks.named('jar').flatMap { it.archiveFile }) {
-        into 'META-INF/jarjar'
-        rename { 'target-dummy-game.jar' }
-    }
-    from('src/distribution') {
-        expand(gameVersion: mod_version)
+// 源码运行时没有外层发现服务，只在开发副本中处理假人的 Moonlight 声明。
+def dummyDevelopmentJar = tasks.register('dummyDevelopmentJar', Jar) {
+    archiveFileName = 'dummmmmmy-dev.jar'
+    destinationDirectory = layout.buildDirectory.dir('generated/dev')
+    from({ zipTree(configurations.dummyDev.singleFile) }) {
+        filesMatching('META-INF/neoforge.mods.toml') {
+            def dummy = false
+            def moonlight = false
+            filter { String line ->
+                def key = line.trim()
+                if (key.startsWith('[')) {
+                    dummy = key == '[[dependencies.dummmmmmy]]'
+                    moonlight = false
+                }
+                if (dummy && key == 'modId = "moonlight"') moonlight = true
+                return moonlight && key == 'type = "required"' ? '    type = "optional"' : line
+            }
+        }
     }
 }
+dependencies { runtimeOnly files(dummyDevelopmentJar) }
 
-tasks.named('assemble') { dependsOn 'compatJar' }
+// 正式包只声明定向规则。实际处理由玩家安装的 HPSlib 负责。
+def hpsSdk = file(providers.gradleProperty('hpslibDir').orElse('../../../HPSlib/2612-neoforge-HPSlib').get())
+def hpsJar = file(findProperty('hpslibJar') ?: new File(hpsSdk, 'build/libs/hpslib-26.1.2-neoforge-1.11.1.jar'))
+if (!hpsJar.isFile()) throw new GradleException('请用 -PhpslibJar 指定与当前平台匹配的 HPSlib 1.11.0 或兼容新版')
+dependencies { runtimeOnly files(hpsJar) }
+apply from: new File(hpsSdk, 'dependency-bootstrap.gradle')
+hpsDependencyBootstrap(
+        target: 'dummmmmmy',
+        marker: 'net/mehvahdjukaar/dummmmmmy/Dummmmmmy.class',
+        dependencies: ['moonlight']
+)
+tasks.named('hpsCompatJar', Jar) { archiveVersion = mod_version }
+tasks.register('compatJar') { dependsOn 'hpsCompatJar' }
