@@ -1,15 +1,15 @@
 # Target Dummy Dependency Fix · Forge 1.20.1
 
-保留 MmmMmmMmmMmm 原包，用新版补丁替换旧补丁。若其他模组需要 Moonlight，仍需安装满足版本要求的 Moonlight。
+从 1.7 起，客户端和服务端都需要安装对应版本的 [HPSlib 1.11.0 或更高版本](https://www.curseforge.com/minecraft/mc-mods/hpslib)。保留 [MmmMmmMmmMmm 原包](https://www.curseforge.com/minecraft/mc-mods/mmmmmmmmmmmm)，用新版补丁替换旧补丁。
 
 ## 加载方式
 
-- Forge 发现模组时，外层服务识别 `dummmmmmy` 的入口类和强制依赖。缺少 Moonlight 时，只在内存中将这条依赖改为可选，保留版本范围、加载顺序和适用端。原包文件保持不变。
-- 游戏层根据 Forge 最终模组列表决定是否启用假人的接口适配。存在真实 Moonlight 时使用原模组的实现。
-- 启动器在 Java 启动前自行读取原包时，仍可能提示缺少 Moonlight。补丁从 Forge 的模组发现阶段开始生效。
+- HPSlib 在 Forge 发现模组时核对假人 ID 和入口类。缺少 Moonlight 时，只在内存中将假人的这条依赖改为可选，保留版本范围、加载顺序和适用端。
+- 安装了 Moonlight 时保留原检查。补丁依据最终模组列表启用接口适配，其他模组对 Moonlight 的要求仍然有效。
+- 启动器若在 Java 启动前预检原包，仍可能提示缺少 Moonlight。
 
 ## 构建与排查
 
-使用 JDK 17 执行 `./gradlew compatJar`。安装 `build/libs` 中的完整包，`build/internal` 下的文件仅供嵌套打包。
+用 JDK 17执行 `./gradlew hpsCompatJar`，原来的 `compatJar` 命令也可用。用 `-PhpslibDir=SDK目录` 指向对应平台的 HPSlib 源码目录或从成品中提取的 `META-INF/hpslib/dependency-bootstrap/` 目录，用 `-PhpslibJar=文件路径` 指向 HPSlib 成品。
 
-在 `logs/latest.log` 中搜索 `Target Dummy Fix`。出现 `dummmmmmy -> moonlight is now optional` 表示已放宽假人的依赖。出现 `Moonlight detected` 表示保留了真实前置。排查缺少前置时，请同时核对 Forge 报错中要求该前置的模组 ID。
+安装 `build/libs` 下的完整包。直接运行源码时使用开发副本，验证发现阶段需要完整包和未改动的原模组。在日志中搜索 `dummmmmmy -> moonlight is now optional` 或 `Dependencies already present for dummmmmmy` 可核对实际分支。

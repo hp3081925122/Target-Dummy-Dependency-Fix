@@ -1,7 +1,7 @@
 modLoader = "javafml"
 loaderVersion = "${loader_version_range}"
 license = "${mod_license}"
-issueTrackerURL = "https://github.com/your-project/target-dummy-dependency-fix/issues"
+issueTrackerURL = "https://github.com/hp3081925122/Target-Dummy-Dependency-Fix/issues"
 
 [[mods]]
 modId = "${mod_id}"
@@ -21,4 +21,11 @@ modId = "forge"
 mandatory = true
 versionRange = "${forge_version_range}"
 ordering = "NONE"
+side = "BOTH"
+
+[[dependencies."${mod_id}"]]
+modId = "hpslib"
+mandatory = true
+versionRange = "[1.11.0,)"
+ordering = "AFTER"
 side = "BOTH"
