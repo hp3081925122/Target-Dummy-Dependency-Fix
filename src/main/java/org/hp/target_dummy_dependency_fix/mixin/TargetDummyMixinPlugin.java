@@ -1,5 +1,6 @@
 package org.hp.target_dummy_dependency_fix.mixin;
 
+import net.minecraftforge.fml.loading.LoadingModList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -24,7 +25,9 @@ public final class TargetDummyMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return true;
+        // 以排序后的最终清单为准，兼顾其他模组内嵌的 Moonlight。
+        var mods = LoadingModList.get();
+        return mods.getModFileById("dummmmmmy") != null && mods.getModFileById("moonlight") == null;
     }
 
     @Override
