@@ -1,5 +1,6 @@
 package org.hp.target_dummy_dependency_fix.mixin;
 
+import net.neoforged.fml.loading.FMLLoader;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -24,7 +25,9 @@ public final class TargetDummyMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return true;
+        // 最终列表包含由其他模组嵌入的前置，存在真实 Moonlight 时沿用原实现。
+        var mods = FMLLoader.getCurrent().getLoadingModList();
+        return mods.getModFileById("dummmmmmy") != null && mods.getModFileById("moonlight") == null;
     }
 
     @Override

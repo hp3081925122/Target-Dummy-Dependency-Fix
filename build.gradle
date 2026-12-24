@@ -98,72 +98,14 @@ tasks.named('processResources', ProcessResources).configure {
     }
 }
 
-def java25Compiler = javaToolchains.compilerFor {
-    languageVersion = JavaLanguageVersion.of(25)
-}
-
-def moonlightStubCompile = tasks.register('moonlightStubCompile', JavaCompile) {
-    javaCompiler = java25Compiler
-    source = fileTree('src/jarjar_stub/java')
-    classpath = sourceSets.main.compileClasspath
-    destinationDirectory = layout.buildDirectory.dir('generated/moonlight_stub/classes')
-    options.release = 25
-    options.encoding = 'UTF-8'
-}
-
-def moonlightStubJar = tasks.register('moonlightStubJar', Jar) {
-    archiveBaseName = 'compat-stub'
-    archiveVersion = moonlight_stub_version
-    destinationDirectory = layout.buildDirectory.dir('generated/moonlight_stub')
-    from('src/jarjar_stub/resources')
-    dependsOn moonlightStubCompile
-    from(moonlightStubCompile.map { it.destinationDirectory })
-
-    filesMatching('META-INF/neoforge.mods.toml') {
-        expand([
-                moonlight_stub_version: moonlight_stub_version,
-                minecraft_version_range: minecraft_version_range,
-                neo_version_range: neo_version_range,
-                loader_version_range: loader_version_range
-        ])
-    }
-}
-
-def moonlightStubMetadata = tasks.register('moonlightStubMetadata') {
-    def output = layout.buildDirectory.file('generated/moonlight_stub/metadata.json')
-    outputs.file(output)
-    doLast {
-        def metadataFile = output.get().asFile
-        metadataFile.parentFile.mkdirs()
-        metadataFile.text = """{
-  \"jars\": [
-    {
-      \"identifier\": {
-        \"group\": \"org.hp\",
-        \"artifact\": \"moonlight-compat-stub\"
-      },
-      \"version\": {
-        \"range\": \"[${moonlight_stub_version},)\",
-        \"artifactVersion\": \"${moonlight_stub_version}\"
-      },
-      \"path\": \"META-INF/jarjar/compat-stub-${moonlight_stub_version}.jar\",
-      \"isObfuscated\": false
-    }
-  ]
-}"""
-    }
+// 启动服务和游戏模组由不同的类加载器加载。
+sourceSets {
+    bootstrap { compileClasspath = configurations.compileClasspath }
 }
 
 tasks.named('jar', Jar).configure {
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    dependsOn moonlightStubJar, moonlightStubMetadata
-    from(moonlightStubJar.flatMap { it.archiveFile }) {
-        into('META-INF/jarjar')
-    }
-    from(moonlightStubMetadata) {
-        into('META-INF/jarjar')
-    }
-
+    destinationDirectory = layout.buildDirectory.dir('internal')
+    archiveBaseName = 'target-dummy-game'
     manifest {
         attributes([
                 'Specification-Title'     : mod_id,
@@ -183,6 +125,30 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.withType(JavaExec).configureEach {
     modularity.inferModulePath = false
-    dependsOn moonlightStubJar
-    classpath += files(moonlightStubJar)
 }
+
+// 开发环境直接从主源码集加载游戏层，只提供发现服务。
+def discoveryJar = tasks.register('discoveryJar', Jar) {
+    destinationDirectory = layout.buildDirectory.dir('internal')
+    archiveBaseName = 'target-dummy-loader'
+    from sourceSets.bootstrap.output
+    manifest { attributes('Automatic-Module-Name': 'org.hp.targetdummyloader') }
+}
+
+dependencies {
+    runtimeOnly files(discoveryJar)
+}
+
+tasks.register('compatJar', Jar) {
+    from sourceSets.bootstrap.output
+    manifest { attributes('Automatic-Module-Name': 'org.hp.targetdummyloader') }
+    from(tasks.named('jar').flatMap { it.archiveFile }) {
+        into 'META-INF/jarjar'
+        rename { 'target-dummy-game.jar' }
+    }
+    from('src/distribution') {
+        expand(gameVersion: mod_version)
+    }
+}
+
+tasks.named('assemble') { dependsOn 'compatJar' }

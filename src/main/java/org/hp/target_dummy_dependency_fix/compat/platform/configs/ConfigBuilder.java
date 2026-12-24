@@ -1,13 +1,15 @@
 package org.hp.target_dummy_dependency_fix.compat.platform.configs;
 
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.electronwill.nightconfig.toml.TomlFormat;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.function.Supplier;
 import net.minecraft.resources.Identifier;
 import net.neoforged.fml.ModLoadingContext;
@@ -105,10 +107,27 @@ public final class ConfigBuilder {
     }
 
     public <T> Supplier<T> defineObject(String name, com.google.common.base.Supplier<T> defaultValue, Codec<T> codec) {
-        List<String> encodedDefault = encodeObject(defaultValue.get(), codec);
-        ModConfigSpec.ConfigValue<List<? extends String>> value =
-                builder.defineListAllowEmpty(name, encodedDefault, entry -> entry instanceof String && ((String) entry).contains("="));
-        return () -> decodeObject(value.get(), defaultValue, codec);
+        // 新配置直接采用 Moonlight 的有序颜色表，继续读取旧版列表。
+        var table = TomlFormat.instance().createConfig(LinkedHashMap::new);
+        var encoded = codec.encodeStart(JsonOps.INSTANCE, defaultValue.get()).getOrThrow();
+        encoded.getAsJsonObject().entrySet().forEach(entry ->
+                table.set(List.of(entry.getKey()), entry.getValue().getAsString()));
+        var value = builder.define(name, (Object) table, candidate ->
+                candidate instanceof UnmodifiableConfig || candidate instanceof List<?> list
+                        && list.stream().allMatch(item -> item instanceof String text && text.contains("=")));
+        return () -> {
+            var current = value.get();
+            if (current instanceof UnmodifiableConfig colors) {
+                var object = new JsonObject();
+                colors.entrySet().forEach(entry -> {
+                    Object color = entry.getValue();
+                    if (color instanceof Number number) object.addProperty(entry.getKey(), number);
+                    else if (color instanceof String text) object.addProperty(entry.getKey(), text);
+                });
+                return codec.parse(JsonOps.INSTANCE, object).result().orElseGet(defaultValue);
+            }
+            return decodeObject(((List<?>) current).stream().map(String.class::cast).toList(), defaultValue, codec);
+        };
     }
 
     public ModConfigHolder build() {
@@ -120,17 +139,6 @@ public final class ConfigBuilder {
                 ModLoadingContext.get().getActiveContainer(),
                 id.getNamespace() + "-" + id.getPath() + ".toml");
         return new ModConfigHolder(spec, config);
-    }
-
-    private static <T> List<String> encodeObject(T value, Codec<T> codec) {
-        JsonElement encoded = codec.encodeStart(JsonOps.INSTANCE, value).result().orElse(new JsonObject());
-        if (!encoded.isJsonObject()) {
-            return List.of(encoded.toString());
-        }
-        List<String> entries = new ArrayList<>();
-        encoded.getAsJsonObject().entrySet().forEach(entry ->
-                entries.add(entry.getKey() + "=" + entry.getValue()));
-        return entries;
     }
 
     private static <T> T decodeObject(List<? extends String> values, com.google.common.base.Supplier<T> defaultValue, Codec<T> codec) {
