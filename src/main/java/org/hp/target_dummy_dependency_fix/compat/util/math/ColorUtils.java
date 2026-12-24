@@ -6,15 +6,15 @@ import com.mojang.serialization.DataResult;
 import java.util.Locale;
 
 public final class ColorUtils {
-    // 保持目标模组所依赖的 Moonlight 颜色配置格式，同时接受整数和十六进制字符串。
-    public static final Codec<Integer> CODEC = Codec.either(
+    // 提供 Target Dummy 2.1.2 当前访问的 RGB_CODEC，并保持 Moonlight 颜色配置格式。
+    public static final Codec<Integer> RGB_CODEC = Codec.either(
             Codec.INT,
             Codec.STRING.flatXmap(
                     ColorUtils::isValidStringOrError,
                     value -> isValidStringOrError(value).map(ColorUtils::formatString))
     ).xmap(
             either -> either.map(integer -> integer, value -> Integer.parseUnsignedInt(value, 16)),
-            value -> Either.right("#" + String.format(Locale.ROOT, "%08X", value))
+            value -> Either.right("#" + String.format(Locale.ROOT, "%06X", value))
     );
 
     private ColorUtils() {
